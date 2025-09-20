@@ -1,0 +1,19 @@
+type: "transformation"
+version: "1.0"
+pipeline:
+  components:
+    SQL:
+      type: "sql"
+      parameters:
+        componentName: "SQL"
+        query: "CREATE TABLE TRANSACTIONS(\r\ntrans_id INT,\t\r\naccount_id\tINT,\r\
+          \nDate\tDATE,\r\nType\tVARCHAR(30),\r\noperation\tVARCHAR(40),\r\namount\t\
+          INT,\r\nbalance\tFLOAT,\r\nPurpose\tVARCHAR(40),\r\nbank\tVARCHAR(45)\r\n\
+          );\r\n"
+design:
+  components:
+    SQL:
+      position:
+        x: 0
+        "y": 0
+      tempMetlId: 1

@@ -1,0 +1,39 @@
+type: "transformation"
+version: "1.0"
+pipeline:
+  components:
+    GW_CUSTOMER_ACCOUNTS:
+      type: "table-input"
+      parameters:
+        componentName: "GW_CUSTOMER_ACCOUNTS"
+        database: "[Environment Default]"
+        schema: "[Environment Default]"
+        targetTable: "GW_CUSTOMER_ACCOUNTS"
+        columnNames:
+        - "DATA_VALUE"
+        timeOffset:
+    'ACC ':
+      type: "extract-nested-data-sf"
+      sources:
+      - "GW_CUSTOMER_ACCOUNTS"
+      parameters:
+        componentName: "ACC "
+        includeInputColumns: "No"
+        columns:
+        outerJoin: "No"
+        inputAlias: "i"
+        arrayPrefix: "f"
+        castingMethod: "Fail on invalid data"
+        caseColumnAliasNames: "No"
+design:
+  components:
+    GW_CUSTOMER_ACCOUNTS:
+      position:
+        x: -320
+        "y": -40
+      tempMetlId: 1
+    'ACC ':
+      position:
+        x: -160
+        "y": -40
+      tempMetlId: 2
