@@ -25,6 +25,9 @@ pipeline:
         updateScalarVariables:
     Table Iterator:
       type: "table-iterator"
+      transitions:
+        success:
+        - "Wait for loads"
       iterationTarget: "Excel Query"
       parameters:
         componentName: "Table Iterator"
@@ -94,6 +97,9 @@ pipeline:
         updateScalarVariables:
     Load Customer 360 Data:
       type: "s3-load"
+      transitions:
+        success:
+        - "Wait for loads"
       parameters:
         componentName: "Load Customer 360 Data"
         stage: "[Custom]"
@@ -126,6 +132,26 @@ pipeline:
       postProcessing:
         updateOutputMessage:
         updateScalarVariables:
+    Wait for loads:
+      type: "and"
+      transitions:
+        unconditional:
+        - "Run Calculate Profit and Revenue"
+      parameters:
+        componentName: "Wait for loads"
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    Run Calculate Profit and Revenue:
+      type: "run-transformation"
+      parameters:
+        componentName: "Run Calculate Profit and Revenue"
+        transformationJob: "Calculate Profit and Revenue.tran.yaml"
+        setScalarVariables:
+        setGridVariables:
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
   variables:
     worksheet_name:
       metadata:
@@ -143,18 +169,18 @@ design:
       tempMetlId: 1
     Run Create SHEET_NAMES:
       position:
-        x: 120
-        "y": 0
+        x: 180
+        "y": 110
       tempMetlId: 2
     Table Iterator:
       position:
-        x: 280
-        "y": -20
+        x: 340
+        "y": 90
       tempMetlId: 3
     Excel Query:
       position:
-        x: 280
-        "y": -20
+        x: 340
+        "y": 90
       tempMetlId: 4
     create GW_CUSTOMER_ACCOUNTS:
       position:
@@ -166,3 +192,13 @@ design:
         x: 320
         "y": -120
       tempMetlId: 6
+    Wait for loads:
+      position:
+        x: 460
+        "y": -20
+      tempMetlId: 7
+    Run Calculate Profit and Revenue:
+      position:
+        x: 590
+        "y": -20
+      tempMetlId: 8

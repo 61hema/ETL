@@ -20,11 +20,230 @@ pipeline:
         componentName: "ACC "
         includeInputColumns: "No"
         columns:
+        - name: "data"
+          datatype: "VARIANT"
+          size: "0"
+          decimalPlaces: "0"
+          columnName: "DATA_VALUE"
+          aliasName: "data"
+          isArray: "true"
+          include: "false"
+          childElements:
+          - name: "data-element"
+            datatype: "VARIANT"
+            size: "0"
+            decimalPlaces: "0"
+            columnName: "DATA_VALUE"
+            aliasName: "data-element"
+            isArray: "false"
+            include: "false"
+            childElements:
+            - name: "customer_rid"
+              datatype: "NUMBER"
+              size: "0"
+              decimalPlaces: "0"
+              columnName: "DATA_VALUE"
+              aliasName: "customer_rid"
+              isArray: "false"
+              include: "true"
+            - name: "account_name"
+              datatype: "VARCHAR"
+              size: "0"
+              decimalPlaces: "0"
+              columnName: "DATA_VALUE"
+              aliasName: "account_name"
+              isArray: "false"
+              include: "true"
         outerJoin: "No"
         inputAlias: "i"
         arrayPrefix: "f"
         castingMethod: "Fail on invalid data"
         caseColumnAliasNames: "No"
+    GW_ORDERS:
+      type: "table-input"
+      parameters:
+        componentName: "GW_ORDERS"
+        database: "[Environment Default]"
+        schema: "[Environment Default]"
+        targetTable: "GW_ORDERS"
+        columnNames:
+        - "RowId"
+        - "RID"
+        - "CUSTOMER_RID"
+        - "ORDER_DATE"
+        - "LAST_UPDATED"
+        timeOffset:
+    GW_ITEMS:
+      type: "table-input"
+      parameters:
+        componentName: "GW_ITEMS"
+        database: "[Environment Default]"
+        schema: "[Environment Default]"
+        targetTable: "GW_ITEMS"
+        columnNames:
+        - "RowId"
+        - "RID"
+        - "NAME"
+        - "PRICE"
+        - "COST"
+        - "LAST_UPDATED"
+        timeOffset:
+    GW_ORDER_ITEMS:
+      type: "table-input"
+      parameters:
+        componentName: "GW_ORDER_ITEMS"
+        database: "[Environment Default]"
+        schema: "[Environment Default]"
+        targetTable: "GW_ORDER_ITEMS"
+        columnNames:
+        - "RowId"
+        - "RID"
+        - "ORDER_RID"
+        - "ITEM_RID"
+        - "QUANTITY"
+        - "LAST_UPDATED"
+        timeOffset:
+    Order:
+      type: "convert-type"
+      sources:
+      - "GW_ORDERS"
+      parameters:
+        componentName: "Order"
+        conversions:
+        - - "CUSTOMER_RID"
+          - "NUMBER"
+          - ""
+          - ""
+        - - "RID"
+          - "NUMBER"
+          - ""
+          - ""
+        - - "ORDER_DATE"
+          - "DATE"
+          - ""
+          - ""
+    item_ref:
+      type: "convert-type"
+      sources:
+      - "GW_ITEMS"
+      parameters:
+        componentName: "item_ref"
+        conversions:
+        - - "RID"
+          - "NUMBER"
+          - ""
+          - ""
+        - - "COST"
+          - "NUMBER"
+          - ""
+          - ""
+        - - "PRICE"
+          - "NUMBER"
+          - ""
+          - ""
+    Order_item:
+      type: "convert-type"
+      sources:
+      - "GW_ORDER_ITEMS"
+      parameters:
+        componentName: "Order_item"
+        conversions:
+        - - "ITEM_RID"
+          - "NUMBER"
+          - ""
+          - ""
+        - - "ORDER_RID"
+          - "NUMBER"
+          - ""
+          - ""
+        - - "RID"
+          - "NUMBER"
+          - ""
+          - ""
+        - - "QUANTITY"
+          - "NUMBER"
+          - ""
+          - ""
+    Integrate:
+      type: "join"
+      sources:
+      - "ACC "
+      - "Order"
+      - "item_ref"
+      - "Order_item"
+      parameters:
+        componentName: "Integrate"
+        mainTable: "Order_item"
+        mainTableAlias: "oi"
+        joins:
+        - - "Order"
+          - "o"
+          - "Inner"
+        - - "item_ref"
+          - "i"
+          - "Inner"
+        - - "ACC "
+          - "a"
+          - "Inner"
+        joinExpressions:
+        - - "\r\n\"oi\".\"ORDER_RID\"=\"o\".\"RID\""
+          - "oi_Inner_o"
+        - - "\r\n\"oi\".\"ORDER_RID\"=\"o\".\"RID\""
+          - "oi_Inner_i"
+        - - "\r\n\"o\".\"CUSTOMER_RID\"=\"a\".\"customer_rid\""
+          - "oi_Inner_a"
+        columnMappings:
+        - - "o.ORDER_DATE"
+          - "Order_Date"
+        - - "oi.QUANTITY"
+          - "Quantity"
+        - - "i.NAME"
+          - "Item_Name"
+        - - "i.PRICE"
+          - "Price"
+        - - "i.COST"
+          - "Cost"
+        - - "a.account_name"
+          - "ACCOUNT_NAME"
+    Calculator:
+      type: "calculator"
+      sources:
+      - "Integrate"
+      parameters:
+        componentName: "Calculator"
+        includeInputColumns: "Yes"
+        calculations:
+        - - "((\"Price\"-\"Cost\")*\"Quantity\")"
+          - "PROFIT"
+        - - "(\"Price\"*\"Quantity\")"
+          - "REVENUE "
+        - - "TRUNCATE(\"Order_Date\", 'mm')"
+          - "ORDER_MONTH"
+    Aggregate Sales data:
+      type: "calculator"
+      sources:
+      - "Calculator"
+      parameters:
+        componentName: "Aggregate Sales data"
+        includeInputColumns: "Yes"
+        calculations:
+        - - "SUM(\"PROFIT\") OVER (PARTITION BY \"Item_Name\", \"ACCOUNT_NAME\", \"\
+            ORDER_MONTH\")"
+          - "Aggregate Sales data"
+    Rewrite GW_PROFIT_BY_ACCOUNT:
+      type: "rewrite-table"
+      sources:
+      - "Aggregate Sales data"
+      parameters:
+        componentName: "Rewrite GW_PROFIT_BY_ACCOUNT"
+        warehouse: "[Environment Default]"
+        database: "[Environment Default]"
+        schema: "[Environment Default]"
+        targetTable: "GW_PROFIT_BY_ACCOUNT"
+        orderBy:
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
 design:
   components:
     GW_CUSTOMER_ACCOUNTS:
@@ -37,3 +256,53 @@ design:
         x: -160
         "y": -40
       tempMetlId: 2
+    GW_ORDERS:
+      position:
+        x: -320
+        "y": 110
+      tempMetlId: 3
+    GW_ITEMS:
+      position:
+        x: -320
+        "y": 220
+      tempMetlId: 4
+    GW_ORDER_ITEMS:
+      position:
+        x: -320
+        "y": 330
+      tempMetlId: 5
+    Order:
+      position:
+        x: -160
+        "y": 110
+      tempMetlId: 6
+    item_ref:
+      position:
+        x: -160
+        "y": 220
+      tempMetlId: 7
+    Order_item:
+      position:
+        x: -140
+        "y": 330
+      tempMetlId: 8
+    Integrate:
+      position:
+        x: 60
+        "y": 140
+      tempMetlId: 9
+    Calculator:
+      position:
+        x: 220
+        "y": 140
+      tempMetlId: 10
+    Aggregate Sales data:
+      position:
+        x: 380
+        "y": 140
+      tempMetlId: 11
+    Rewrite GW_PROFIT_BY_ACCOUNT:
+      position:
+        x: 540
+        "y": 140
+      tempMetlId: 12
